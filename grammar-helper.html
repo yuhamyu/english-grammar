@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<!-- 英文法ヘルパー: 単一ファイル / ビルド不要 -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>英文法ヘルパー</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b6ef0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="文法ヘルパー">
+<link rel="apple-touch-icon" href="apple-touch-icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --text:#1c2330; --sub:#5b6472;
+    --accent:#3b6ef0; --accent-soft:#e8f0fe; --border:#e3e6ec;
+    --good:#1f9d57; --good-soft:#e3f6ec; --bad:#d83a52; --bad-soft:#fce5e9;
+    --warn:#b8860b; --warn-soft:#fbf3dd; --shadow:0 1px 3px rgba(20,30,60,.08),0 6px 24px rgba(20,30,60,.06);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#10141c; --card:#19202b; --text:#e7ecf3; --sub:#9aa6b6;
+      --accent:#5b8cff; --accent-soft:#1d2a44; --border:#27303d;
+      --good:#3ecf7e; --good-soft:#15302230; --bad:#ff6b82; --bad-soft:#3a1c2330;
+      --warn:#e3b341; --warn-soft:#33290f30; --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 24px rgba(0,0,0,.3);
+    }
+  }
+  body.force-dark{
+    --bg:#10141c; --card:#19202b; --text:#e7ecf3; --sub:#9aa6b6;
+    --accent:#5b8cff; --accent-soft:#1d2a44; --border:#27303d;
+    --good:#3ecf7e; --good-soft:#15302230; --bad:#ff6b82; --bad-soft:#3a1c2330;
+    --warn:#e3b341; --warn-soft:#33290f30;
+  }
+  body.force-light{
+    --bg:#f6f7f9; --card:#ffffff; --text:#1c2330; --sub:#5b6472;
+    --accent:#3b6ef0; --accent-soft:#e8f0fe; --border:#e3e6ec;
+    --good:#1f9d57; --good-soft:#e3f6ec; --bad:#d83a52; --bad-soft:#fce5e9;
+    --warn:#b8860b; --warn-soft:#fbf3dd;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;
+    line-height:1.7; -webkit-font-smoothing:antialiased;
+  }
+  header{
+    position:sticky; top:0; z-index:10; background:var(--card);
+    border-bottom:1px solid var(--border); padding:14px 18px;
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  header h1{font-size:18px; margin:0; font-weight:700; letter-spacing:.02em}
+  header h1 .en{color:var(--sub); font-weight:500; font-size:13px; margin-left:8px}
+  .spacer{flex:1}
+  .theme-btn{
+    background:transparent; border:1px solid var(--border); color:var(--sub);
+    border-radius:8px; padding:6px 10px; cursor:pointer; font-size:13px;
+  }
+  .theme-btn:hover{border-color:var(--accent); color:var(--accent)}
+  .theme-btn.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .kid-on .plain{font-size:17px; line-height:1.9}
+  .kid-on .term-name{font-size:17px}
+  nav{
+    display:flex; gap:6px; padding:10px 18px 0; max-width:880px; margin:0 auto; width:100%;
+    flex-wrap:wrap;
+  }
+  nav button{
+    flex:1; min-width:120px; background:transparent; border:1px solid transparent;
+    border-bottom:2px solid transparent; color:var(--sub);
+    padding:10px 8px; cursor:pointer; font-size:14px; font-weight:600; border-radius:8px 8px 0 0;
+  }
+  nav button .badge{
+    display:inline-block; min-width:18px; padding:0 5px; margin-left:6px; font-size:11px;
+    background:var(--accent); color:#fff; border-radius:10px; vertical-align:1px;
+  }
+  nav button.active{color:var(--accent); border-bottom-color:var(--accent); background:var(--accent-soft)}
+  main{max-width:880px; margin:0 auto; padding:18px}
+  .panel{display:none; animation:fade .25s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(4px)}to{opacity:1; transform:none}}
+
+  .search{
+    width:100%; padding:12px 14px; border:1px solid var(--border); border-radius:12px;
+    background:var(--card); color:var(--text); font-size:15px; margin-bottom:6px; box-shadow:var(--shadow);
+  }
+  .search:focus{outline:none; border-color:var(--accent)}
+  .tagbar{display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 16px}
+  .tagbar button{
+    background:var(--card); border:1px solid var(--border); color:var(--sub);
+    border-radius:999px; padding:5px 12px; font-size:13px; cursor:pointer;
+  }
+  .tagbar button.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:16px 18px; margin-bottom:14px; box-shadow:var(--shadow);
+  }
+  .term-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .term-name{font-size:18px; font-weight:700}
+  .term-reading{font-size:12px; color:var(--sub)}
+  .term-tags{margin-left:auto; display:flex; gap:5px; flex-wrap:wrap}
+  .chip{font-size:11px; background:var(--accent-soft); color:var(--accent); padding:2px 9px; border-radius:999px; font-weight:600}
+  .plain{
+    margin:12px 0; padding:12px 14px; background:var(--accent-soft); border-radius:10px;
+    font-size:15.5px; font-weight:600;
+  }
+  .row{margin:9px 0; font-size:14.5px}
+  .row .lbl{
+    display:inline-block; font-size:11px; font-weight:700; color:var(--sub);
+    background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:1px 8px; margin-right:8px;
+    vertical-align:2px;
+  }
+  .form-code{font-family:"SF Mono",Consolas,monospace; font-size:13.5px; background:var(--bg); padding:2px 6px; border-radius:6px}
+  .ex{margin:6px 0; padding-left:12px; border-left:3px solid var(--border)}
+  .ex .en{font-weight:600}
+  .ex .jp{color:var(--sub); font-size:14px}
+  .misc{
+    margin-top:12px; padding:10px 14px; background:var(--warn-soft); border-radius:10px;
+    font-size:14px; border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);
+  }
+  .misc::before{content:"⚠ よくある勘違い"; display:block; font-size:11px; font-weight:700; color:var(--warn); margin-bottom:3px}
+  .add-weak{
+    margin-top:12px; background:transparent; border:1px dashed var(--border); color:var(--sub);
+    border-radius:8px; padding:6px 12px; cursor:pointer; font-size:13px;
+  }
+  .add-weak:hover{border-color:var(--accent); color:var(--accent)}
+  .add-weak.added{border-style:solid; color:var(--good); border-color:var(--good)}
+
+  /* quiz */
+  .quiz-meta{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; color:var(--sub); font-size:14px}
+  .progress{height:6px; background:var(--border); border-radius:99px; overflow:hidden; margin-bottom:18px}
+  .progress > div{height:100%; background:var(--accent); width:0; transition:width .3s}
+  .q-prompt{font-size:16px; font-weight:600; margin-bottom:6px}
+  .q-sentence{font-size:18px; font-family:"SF Mono",Consolas,monospace; background:var(--bg); padding:12px 14px; border-radius:10px; margin-bottom:16px}
+  .choice{
+    display:block; width:100%; text-align:left; background:var(--card); border:1.5px solid var(--border);
+    border-radius:10px; padding:12px 14px; margin-bottom:10px; cursor:pointer; font-size:15px; color:var(--text);
+    transition:.12s;
+  }
+  .choice:hover:not(:disabled){border-color:var(--accent)}
+  .choice.correct{border-color:var(--good); background:var(--good-soft)}
+  .choice.wrong{border-color:var(--bad); background:var(--bad-soft)}
+  .choice:disabled{cursor:default}
+  .feedback{padding:14px; border-radius:10px; margin-top:8px; font-size:14.5px; display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:var(--good-soft); border:1px solid var(--good)}
+  .feedback.ng{background:var(--bad-soft); border:1px solid var(--bad)}
+  .feedback .head{font-weight:700; margin-bottom:4px}
+  .btn{
+    background:var(--accent); color:#fff; border:none; border-radius:10px;
+    padding:11px 20px; font-size:15px; font-weight:600; cursor:pointer; margin-top:8px;
+  }
+  .btn:hover{filter:brightness(1.07)}
+  .btn.ghost{background:transparent; color:var(--accent); border:1px solid var(--accent)}
+  .result{text-align:center; padding:30px 10px}
+  .result .score{font-size:42px; font-weight:800; color:var(--accent)}
+
+  /* weak notes */
+  .empty{text-align:center; color:var(--sub); padding:40px 20px}
+  .empty .big{font-size:40px; margin-bottom:8px}
+  .due-banner{
+    background:var(--accent-soft); border-radius:12px; padding:14px 16px; margin-bottom:16px;
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  .due-banner b{color:var(--accent)}
+  .note-item{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border)}
+  .note-item:last-child{border-bottom:none}
+  .note-level{font-size:11px; color:var(--sub); white-space:nowrap}
+  .lvl-dots{letter-spacing:2px}
+  .note-name{font-weight:600; flex:1}
+  .note-due{font-size:12px; color:var(--sub); white-space:nowrap}
+  .note-due.now{color:var(--accent); font-weight:700}
+  .del{background:transparent; border:none; color:var(--sub); cursor:pointer; font-size:16px; padding:4px 8px}
+  .del:hover{color:var(--bad)}
+  .review-card .plain{margin-top:0}
+  .review-actions{display:flex; gap:10px; margin-top:16px}
+  .review-actions .btn{flex:1; margin-top:0}
+  .reveal-area{margin-top:14px}
+  small.hint{color:var(--sub); font-size:12.5px}
+
+  /* 単語 */
+  .word{padding:10px 0; border-bottom:1px solid var(--border)}
+  .word:last-child{border-bottom:none}
+  .word .en{font-weight:700; font-size:16px}
+  .word .pos{font-size:11px; color:var(--sub); margin-left:8px; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:1px 7px}
+  .word .jp{margin-left:6px}
+  .word .wex{color:var(--sub); font-size:13px; margin-top:3px}
+  .flash{text-align:center; padding:22px 10px}
+  .flash .word-big{font-size:38px; font-weight:800; margin-bottom:4px; word-break:break-word}
+  .flash .pos-big{color:var(--sub); margin-bottom:16px}
+  .flash .ans{font-size:24px; font-weight:700; color:var(--accent); margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>英文法ヘルパー<span class="en">Grammar Helper</span></h1>
+  <div class="spacer"></div>
+  <button class="theme-btn" id="kidBtn">👶 やさしい言葉</button>
+  <button class="theme-btn" id="themeBtn">🌓 表示切替</button>
+</header>
+
+<nav>
+  <button data-tab="dict" class="active">📖 用語辞典</button>
+  <button data-tab="quiz">✏️ クイズ</button>
+  <button data-tab="vocab">📚 単語 <span class="badge" id="vocabBadge" style="display:none">0</span></button>
+  <button data-tab="weak">⭐ 弱点ノート <span class="badge" id="weakBadge" style="display:none">0</span></button>
+</nav>
+
+<main>
+  <!-- 用語辞典 -->
+  <section class="panel active" id="dict">
+    <input type="text" class="search" id="dictSearch" placeholder="🔍 用語・キーワードで検索(例: 仮定法、関係、現在完了)">
+    <div class="tagbar" id="tagbar"></div>
+    <div id="dictList"></div>
+  </section>
+
+  <!-- クイズ -->
+  <section class="panel" id="quiz">
+    <div id="quizArea"></div>
+  </section>
+
+  <!-- 単語 -->
+  <section class="panel" id="vocab">
+    <div id="vocabArea"></div>
+  </section>
+
+  <!-- 弱点ノート -->
+  <section class="panel" id="weak">
+    <div id="weakArea"></div>
+  </section>
+</main>
+
+<script>
+/* ============================================================
+   データ:つまずきやすい頻出文法。
+   「用語を用語で説明しない」— plain(平易な一言)を最優先。
+   ============================================================ */
+const TERMS = [
+  /* ===== ここから「土台の用語」:しつこいくらいかみ砕く ===== */
+  {
+    id:"elem-vs-pos", term:"「文の要素」と「品詞」のちがい", reading:"ぶんのようそ と ひんし", tags:["基本"],
+    plain:"品詞=単語そのものの“種類”(名詞・動詞など)。文の要素=その単語が文の中で果たす“役割”(主語・目的語など)。",
+    tip:"「これは名詞ですか?」=種類の話(品詞)。「これは主語ですか?」=役割の話(文の要素)。同じ単語でも、置く場所で役割は変わる。",
+    examples:[
+      {en:"Dogs run. / I have a dog.", jp:"dog はどちらも“名詞”(品詞)。でも前では「主語」、後ろでは「目的語」(役割=文の要素)。"}
+    ],
+    misc:"「品詞=その単語の正体」「文の要素=今この文での担当」。混ぜると一気に混乱する。まずここを分けて考える。"
+  },
+  {
+    id:"subject", term:"主語(しゅご)", reading:"しゅご / subject", tags:["文の要素"],
+    plain:"「誰が/何が」その動作・状態の“主役”なのかを表す言葉。文のいちばん言いたい「〜は」「〜が」の部分。",
+    tip:"動詞の前にあって「誰が?何が?」と聞いて答えになる語。日本語の「〜は」「〜が」にあたることが多い。",
+    examples:[
+      {en:"The dog runs.", jp:"走るのは誰?→ The dog(その犬)。これが主語。"},
+      {en:"She is kind.", jp:"優しいのは誰?→ She(彼女)。これが主語。"}
+    ],
+    misc:"英語の文は原則「主語がないと始まらない」。日本語は省けるが、英語は It や There を置いてでも主語を立てる。"
+  },
+  {
+    id:"predicate-verb", term:"述語(動詞)", reading:"じゅつご / どうし", tags:["文の要素"],
+    plain:"主語が「どうする/どんなだ/何だ」を表す中心の言葉。文のエンジン。多くは動詞。",
+    tip:"主語に対して「で、どうなの?」と聞いた答え。be動詞(is/are)も立派な述語。",
+    examples:[
+      {en:"The dog runs.", jp:"その犬は「どうする?」→ runs(走る)。これが述語(動詞)。"},
+      {en:"She is a teacher.", jp:"彼女は「何だ?」→ is(である)。これが述語。"}
+    ],
+    misc:"「述語=文末の“〜だ/〜する”」と日本語感覚で覚えるとよい。英語では主語のすぐ後ろに来るのが大きな違い。"
+  },
+  {
+    id:"object", term:"目的語(もくてきご)", reading:"もくてきご / object", tags:["文の要素"],
+    plain:"動作が「向かう先=相手やモノ」を表す言葉。「〜を」「〜に」にあたることが多い。",
+    tip:"動詞のあとに置いて「何を?誰を?」と聞いて答えになる語。",
+    examples:[
+      {en:"I eat an apple.", jp:"食べる「何を?」→ an apple(りんごを)。これが目的語。"},
+      {en:"I love you.", jp:"愛している「誰を?」→ you(あなたを)。これが目的語。"}
+    ],
+    misc:"「〜を」が目的語の目印。ただし give me a book のように「〜に(me)」「〜を(a book)」と目的語が2つ来ることもある。"
+  },
+  {
+    id:"complement", term:"補語(ほご)", reading:"ほご / complement", tags:["文の要素"],
+    plain:"主語や目的語が「=何なのか/どんな状態か」を説明して、意味を“補う”言葉。",
+    tip:"「主語 = 補語」の関係が成り立つ。目的語は「主語 ≠ それ」だが、補語は「主語 = それ」。ここが目的語との最大の違い。",
+    examples:[
+      {en:"She is a teacher.", jp:"She = a teacher(彼女=先生)。イコールが成立 → 補語。"},
+      {en:"He looks happy.", jp:"He = happy(彼=幸せそう)。イコール成立 → 補語。"}
+    ],
+    misc:"見分け:I eat an apple は「I ≠ an apple」だから目的語。She is a teacher は「She = a teacher」だから補語。"
+  },
+  {
+    id:"modifier", term:"修飾語(しゅうしょくご)", reading:"しゅうしょくご / modifier", tags:["文の要素"],
+    plain:"他の言葉に“飾り・くわしい情報”を付け足す言葉。「どんな?」「どのように?」「いつ?」を足す。",
+    tip:"取り除いても文の骨組み(主語+動詞)は壊れない部分が修飾語。あくまで“おまけの説明”。",
+    examples:[
+      {en:"The big dog runs fast.", jp:"big(どんな犬?)と fast(どう走る?)が修飾語。抜いても The dog runs は成立する。"}
+    ],
+    misc:"形容詞は名詞を飾り、副詞は動詞などを飾る。修飾語は「無くても文は立つが、あると豊かになる」存在。"
+  },
+  {
+    id:"noun", term:"名詞(めいし)", reading:"めいし / noun", tags:["品詞"],
+    plain:"人・物・事の“名前”を表す言葉。目に見えるものも、愛・時間のような目に見えないものも含む。",
+    tip:"「a / the が付けられる」「数えて複数形にできる」ものは名詞のことが多い。",
+    examples:[
+      {en:"dog, water, Japan, love", jp:"犬・水・日本・愛。すべて「名前」=名詞。"}
+    ],
+    misc:"名詞は文の中で主語・目的語・補語のどれにもなれる“万能選手”。役割(文の要素)とは別物。[[elem-vs-pos]]"
+  },
+  {
+    id:"pronoun", term:"代名詞(だいめいし)", reading:"だいめいし / pronoun", tags:["品詞"],
+    plain:"名詞のくり返しを避けて“代わり”に使う言葉。I, you, he, she, it, they など。",
+    tip:"一度出た名前を、次から「彼/それ」で受ける。それが代名詞。",
+    examples:[
+      {en:"Tom is kind. He helps me.", jp:"2回目の Tom を He で言い換え。He が代名詞。"}
+    ],
+    misc:"主語のとき(he)と目的語のとき(him)で形が変わるのが日本語に無い感覚。I/my/me/mine をセットで覚える。"
+  },
+  {
+    id:"verb-pos", term:"動詞(どうし)", reading:"どうし / verb", tags:["品詞"],
+    plain:"「走る・食べる・ある・〜である」など、動作や状態を表す言葉。",
+    tip:"主語の直後に来て「どうする/どんなだ」を担当する。be動詞(am/is/are)も動詞。",
+    examples:[
+      {en:"run, eat, have, be", jp:"走る・食べる・持つ・〜である。すべて動詞。"}
+    ],
+    misc:"「動詞」は品詞(単語の種類)、「述語」は文の要素(役割)。動詞が述語の役を務めることが多い、という関係。[[predicate-verb]]"
+  },
+  {
+    id:"adjective", term:"形容詞(けいようし)", reading:"けいようし / adjective", tags:["品詞"],
+    plain:"名詞が「どんなか」を説明する言葉。big, happy, red など。",
+    tip:"名詞の前に置く(a big dog)か、be動詞の後に置く(is big)。どちらも“名詞の様子”を表す。",
+    examples:[
+      {en:"a kind teacher / She is kind.", jp:"kind(親切な)が teacher や She の様子を説明 → 形容詞。"}
+    ],
+    misc:"形容詞は「名詞」を飾る。次の副詞(動詞などを飾る)と役割がはっきり違う。[[adverb]]"
+  },
+  {
+    id:"adverb", term:"副詞(ふくし)", reading:"ふくし / adverb", tags:["品詞"],
+    plain:"動詞・形容詞・他の副詞に「どのように/どれくらい/いつ」を足す言葉。fast, very, always など。",
+    tip:"-ly で終わる語が多い(quickly, slowly)。名詞以外を飾るなら副詞。",
+    examples:[
+      {en:"He runs fast. / very kind", jp:"fast=どう走る(動詞を修飾)、very=どれくらい親切(形容詞を修飾)→ 副詞。"}
+    ],
+    misc:"形容詞=名詞を飾る/副詞=名詞以外を飾る。「何を飾っているか」で見分ける。[[adjective]]"
+  },
+  {
+    id:"preposition", term:"前置詞(ぜんちし)", reading:"ぜんちし / preposition", tags:["品詞"],
+    plain:"名詞の“前に置いて”、場所・時・方向などの関係を表す小さな言葉。in, on, at, to, for など。",
+    tip:"必ず後ろに名詞が来る(in Japan, on Monday)。「名詞とセットで一かたまり」と考える。",
+    examples:[
+      {en:"in the box / on Monday / to school", jp:"箱の中に・月曜に・学校へ。前置詞+名詞で“場所や時”を表す。"}
+    ],
+    misc:"日本語の「〜に」「〜で」「〜へ」にあたるが、対応は1対1でない。丸暗記より「動詞とセット」で覚えると伸びる。"
+  },
+  {
+    id:"conjunction", term:"接続詞(せつぞくし)", reading:"せつぞくし / conjunction", tags:["品詞"],
+    plain:"言葉と言葉、文と文を“つなぐ”言葉。and, but, or, because, when など。",
+    tip:"「そして/しかし/なぜなら」のように、2つをつなぐ役。",
+    examples:[
+      {en:"I was tired, but I kept going.", jp:"but が2つの文をつなぐ → 接続詞。"}
+    ],
+    misc:"前置詞(後ろは名詞)との違い:接続詞の後ろは「主語+動詞のある文」が来る。because of(前置詞句)と because(接続詞)の違いが好例。"
+  },
+  {
+    id:"article", term:"冠詞(かんし)", reading:"かんし / article", tags:["品詞"],
+    plain:"名詞の前に付けて「初めて出す1つ(a/an)」か「もう分かっている特定のもの(the)」かを示す小さな言葉。",
+    tip:"a/an=どれでもいい1つ。the=お互い分かっている“あの”。日本語に無いので意識して付ける。",
+    examples:[
+      {en:"I saw a dog. The dog was big.", jp:"初登場は a dog、2回目はもう特定できるので the dog。"}
+    ],
+    misc:"日本語にこの感覚が無いため最後まで難しい。「相手も同じものを思い浮かべられる?」→ Yesなら the。"
+  },
+  {
+    id:"phrase-clause", term:"句(く) と 節(せつ)", reading:"く と せつ", tags:["文の構造"],
+    plain:"どちらも“単語のかたまり”。中に「主語+動詞」が無いのが句、有るのが節。",
+    tip:"かたまりの中に動詞があるか?で判定。動詞あり→節、なし→句。",
+    examples:[
+      {en:"in the morning(句) / when I woke up(節)", jp:"in the morning は動詞なし=句。when I woke up は I woke(主語+動詞)あり=節。"}
+    ],
+    misc:"文法書の「名詞句/関係詞節」などの“句・節”はこの区別。動詞の有無さえ見れば迷わない。"
+  },
+  {
+    id:"trans-intrans", term:"自動詞 と 他動詞", reading:"じどうし と たどうし", tags:["品詞"],
+    plain:"後ろに目的語(〜を)が要らない動詞=自動詞。要る動詞=他動詞。",
+    tip:"「〜を」を付けたくなるか?付くなら他動詞。go(行く)は自動詞、have(〜を持つ)は他動詞。",
+    examples:[
+      {en:"I go. (自動詞) / I have a pen. (他動詞)", jp:"go は“何を”が不要。have は“何を=a pen”が必要。"}
+    ],
+    misc:"discuss は他動詞なので discuss about は誤り(about 不要)。和訳の「〜について」につられる典型ミス。[[object]]"
+  },
+  /* ===== ここまで土台の用語 ===== */
+  {
+    id:"subjunctive-past", term:"仮定法過去", reading:"かていほう かこ", tags:["仮定法"],
+    plain:"いまの事実と「違うこと」を、もし〜ならと想像して言うときの形。",
+    when:"現実にはそうでないことを話すとき。名前は「過去」だけど、内容は“いま”の話。",
+    form:"If + 主語 + 動詞の過去形 …, 主語 + would/could/might + 動詞の原形",
+    examples:[
+      {en:"If I had time, I would help you.", jp:"時間があれば手伝うのに。(=今は時間がない)"},
+      {en:"If I were you, I wouldn't do that.", jp:"私があなたなら、それはしない。(be動詞は were を使う)"}
+    ],
+    misc:"「過去」という名前だけど、意味は“現在”のこと。ここが最大の罠。"
+  },
+  {
+    id:"subjunctive-pastperfect", term:"仮定法過去完了", reading:"かていほう かこかんりょう", tags:["仮定法"],
+    plain:"過去に「ああしていれば…」と、起きなかったことを後悔・想像する形。",
+    when:"もう終わった過去について「もし〜だったら(実際は違った)」と言うとき。",
+    form:"If + 主語 + had + 過去分詞 …, 主語 + would/could have + 過去分詞",
+    examples:[
+      {en:"If I had studied, I would have passed.", jp:"勉強していたら受かっていたのに。(=実際はしなかった/落ちた)"}
+    ],
+    misc:"仮定法過去(=今)との違いは“時制が1つ過去にずれる”だけ。had + 過去分詞が目印。"
+  },
+  {
+    id:"rel-pron", term:"関係代名詞", reading:"かんけい だいめいし", tags:["関係詞"],
+    plain:"2つの文を「その人/その物」でつないで、名詞を後ろから説明する語。",
+    when:"who / which / that などで、前の名詞(人・物)を詳しく説明したいとき。",
+    form:"名詞 + who/which/that + (説明の文)",
+    examples:[
+      {en:"The man who lives next door is a doctor.", jp:"隣に住んでいる男性は医者だ。(whoが man を説明)"},
+      {en:"This is the book that I bought.", jp:"これは私が買った本だ。(thatが book を説明)"}
+    ],
+    misc:"人なら who、物なら which、どちらも that でOK。説明される名詞は who の“前”にある。"
+  },
+  {
+    id:"rel-nonrestrictive", term:"非制限用法(コンマ + 関係詞)", reading:"ひせいげん ようほう", tags:["関係詞"],
+    plain:"名詞をしぼり込むのではなく、「ちなみに〜」と補足情報を付け足す使い方。",
+    when:"コンマの後に who/which を置いて、すでに特定済みの名詞へ説明を追加するとき。",
+    form:"名詞, who/which + (補足の文)  ← thatは使えない",
+    examples:[
+      {en:"My father, who is 60, still works.", jp:"私の父は——60歳だが——まだ働いている。(父は1人=補足)"},
+      {en:"He passed the exam, which surprised everyone.", jp:"彼は試験に受かり、それがみんなを驚かせた。(前の文全体を指す)"}
+    ],
+    misc:"コンマ無し=「どの〜か」をしぼる/コンマ有り=「ちなみに」と足すだけ。意味が変わる。"
+  },
+  {
+    id:"rel-adv", term:"関係副詞", reading:"かんけい ふくし", tags:["関係詞"],
+    plain:"場所・時・理由を表す名詞を、where / when / why で後ろから説明する語。",
+    when:"the place where … / the day when … / the reason why … の形にしたいとき。",
+    form:"場所→where、時→when、理由→why、方法→how",
+    examples:[
+      {en:"This is the house where I was born.", jp:"ここは私が生まれた家だ。"},
+      {en:"I remember the day when we met.", jp:"私たちが出会った日を覚えている。"}
+    ],
+    misc:"関係代名詞との違い:後ろの文に“穴(目的語などの欠け)”が無ければ関係副詞。"
+  },
+  {
+    id:"participle-construction", term:"分詞構文", reading:"ぶんし こうぶん", tags:["分詞"],
+    plain:"「〜しながら / 〜したので」を、接続詞を使わず -ing で短く言う形。",
+    when:"2つの動作を1文にまとめたいとき。文頭の -ing がよくある形。",
+    form:"(-ing …), 主語 + 動詞 …",
+    examples:[
+      {en:"Walking in the park, I met her.", jp:"公園を歩いていて、彼女に会った。(=While I was walking)"},
+      {en:"Tired, he went to bed early.", jp:"疲れていたので、彼は早く寝た。"}
+    ],
+    misc:"-ingの意味上の主語は、原則うしろの主語と同じ。文脈で「時/理由/同時」を判断する。"
+  },
+  {
+    id:"present-perfect", term:"現在完了", reading:"げんざい かんりょう", tags:["時制"],
+    plain:"過去の出来事を「今とつなげて」語る形。今どうなっているかに関心がある。",
+    when:"完了(〜したところ)・経験(〜したことがある)・継続(ずっと〜)を言うとき。",
+    form:"have / has + 過去分詞",
+    examples:[
+      {en:"I have lost my key.", jp:"鍵をなくした。(=だから今も困っている)"},
+      {en:"I have been to Kyoto.", jp:"京都へ行ったことがある。(経験)"}
+    ],
+    misc:"yesterday など“過去の一点”を表す語とは一緒に使えない(それは過去形)。"
+  },
+  {
+    id:"past-vs-perfect", term:"過去形 vs 現在完了", reading:"かこけい たい げんざいかんりょう", tags:["時制"],
+    plain:"過去形=今と切り離れた“あの時”の話/現在完了=今につながる話。",
+    when:"「いつ」を言う・終わった話なら過去形。今への影響を言うなら現在完了。",
+    form:"過去形: 動詞の過去形 / 現在完了: have + 過去分詞",
+    examples:[
+      {en:"I lost my key yesterday.", jp:"昨日、鍵をなくした。(今の状況には触れない)"},
+      {en:"I have lost my key.", jp:"鍵をなくした(今も無い・困っている)。"}
+    ],
+    misc:"日本語だと両方「なくした」。英語は“今とつながるか”で形が変わる。"
+  },
+  {
+    id:"infinitive-uses", term:"to不定詞の3用法", reading:"トー ふていし", tags:["不定詞・動名詞"],
+    plain:"to + 動詞の原形が、名詞・形容詞・副詞のどれの働きをするか、の話。",
+    when:"to do が「〜すること/〜するための/〜するために」のどれかを見分けるとき。",
+    form:"名詞的=〜すること / 形容詞的=〜するための / 副詞的=〜するために",
+    examples:[
+      {en:"To learn English is fun.", jp:"英語を学ぶことは楽しい。(名詞的=主語)"},
+      {en:"I have a lot of work to do.", jp:"やるべき仕事がたくさんある。(形容詞的=workを説明)"},
+      {en:"I came here to see you.", jp:"あなたに会うためにhere来た。(副詞的=目的)"}
+    ],
+    misc:"用語より「日本語訳がどれにハマるか」で判断すると速い。"
+  },
+  {
+    id:"gerund-vs-inf", term:"動名詞 と 不定詞(目的語)", reading:"どうめいし と ふていし", tags:["不定詞・動名詞"],
+    plain:"動詞の後ろに -ing を取るか to を取るかは、動詞ごとに決まっている。",
+    when:"enjoy / finish は -ing、want / decide は to、など目的語の形を選ぶとき。",
+    form:"-ingを取る: enjoy, finish, avoid… / toを取る: want, hope, decide…",
+    examples:[
+      {en:"I enjoy reading.", jp:"読書を楽しむ。(enjoy は -ing)"},
+      {en:"I want to read.", jp:"読みたい。(want は to)"}
+    ],
+    misc:"remember/forget/stop は両方取れて意味が変わる(stop to do=止まして〜する/stop doing=〜をやめる)。"
+  },
+  {
+    id:"passive", term:"受動態", reading:"じゅどうたい", tags:["態"],
+    plain:"「〜される」側を主語にして言う形。誰がやったかは言わなくてもよい。",
+    when:"する人より「されるモノ」に注目したい、または動作主が不明・重要でないとき。",
+    form:"be動詞 + 過去分詞 (+ by 〜)",
+    examples:[
+      {en:"This bridge was built in 1990.", jp:"この橋は1990年に建てられた。(誰がは重要でない)"},
+      {en:"English is spoken here.", jp:"ここでは英語が話されている。"}
+    ],
+    misc:"過去分詞が必要。be動詞の時制で“いつ”を表す(is→現在、was→過去)。"
+  },
+  {
+    id:"comparatives", term:"比較級・最上級", reading:"ひかくきゅう・さいじょうきゅう", tags:["比較"],
+    plain:"2つを比べて「より〜」、3つ以上で「いちばん〜」と言う形。",
+    when:"-er/more で2者比較、-est/most で最上、as 〜 as で同じくらい。",
+    form:"比較級 + than / the + 最上級 / as + 原級 + as",
+    examples:[
+      {en:"This is bigger than that.", jp:"これはあれより大きい。"},
+      {en:"She is the tallest in the class.", jp:"彼女はクラスでいちばん背が高い。"},
+      {en:"He is as old as me.", jp:"彼は私と同い年だ。"}
+    ],
+    misc:"長い語は more/most を付ける(more beautiful)。最上級には the を忘れずに。"
+  },
+  {
+    id:"causative", term:"使役動詞", reading:"しえき どうし", tags:["動詞の型"],
+    plain:"「(人に)〜させる/〜してもらう」を表す動詞。make / let / have / get。",
+    when:"誰かに何かをさせる・してもらうことを言うとき。後ろの形に注意。",
+    form:"make/let/have + 人 + 動詞の原形 / get + 人 + to do",
+    examples:[
+      {en:"She made me wait.", jp:"彼女は私を待たせた。(make=強制、原形 wait)"},
+      {en:"Let me try.", jp:"私にやらせて。(let=許可)"},
+      {en:"I had him fix it.", jp:"彼に直してもらった。(have=依頼)"}
+    ],
+    misc:"make/let/have は“原形”、get だけ“to do”。ここを混同しやすい。"
+  },
+  {
+    id:"perception-verbs", term:"知覚動詞", reading:"ちかく どうし", tags:["動詞の型"],
+    plain:"see / hear / feel など「見る・聞く・感じる」の後ろは to を付けない。",
+    when:"「〜が…するのを見た/聞いた」と言うとき。原形か -ing を続ける。",
+    form:"see/hear/feel + 人/物 + 動詞の原形(または -ing)",
+    examples:[
+      {en:"I saw him enter the room.", jp:"彼が部屋に入るのを見た。(全部見た=原形)"},
+      {en:"I heard someone singing.", jp:"誰かが歌っているのが聞こえた。(途中=-ing)"}
+    ],
+    misc:"to は付けない。原形=動作全体、-ing=その途中、というニュアンス差。"
+  },
+  {
+    id:"cleft", term:"強調構文(It is 〜 that …)", reading:"きょうちょう こうぶん", tags:["構文"],
+    plain:"文の一部を「〜こそが…なのだ」と前に出して強調する型。",
+    when:"主語・目的語・時・場所などを強く言いたいとき。",
+    form:"It is/was + 強調したい語 + that/who + 残りの文",
+    examples:[
+      {en:"It was John that broke the window.", jp:"窓を割ったのはジョンだ。(犯人を強調)"},
+      {en:"It was yesterday that I met her.", jp:"私が彼女に会ったのは昨日だ。(時を強調)"}
+    ],
+    misc:"It is 〜 that を外しても文が成立すれば強調構文(形式主語の it とは別物)。"
+  },
+  {
+    id:"formal-subject", term:"形式主語 it", reading:"けいしき しゅご", tags:["構文"],
+    plain:"長い主語を後ろに回し、頭に仮の it を置いて文を読みやすくする型。",
+    when:"To do … や that節が主語で長くなるとき、it で代用して後ろに置く。",
+    form:"It is + 形容詞 + to do / that …",
+    examples:[
+      {en:"It is hard to learn a language.", jp:"言語を学ぶのは難しい。(本当の主語=to learn…)"},
+      {en:"It is true that he left.", jp:"彼が去ったのは本当だ。"}
+    ],
+    misc:"この it は「それ」と訳さない。中身は後ろの to do / that 節。"
+  }
+];
+
+/* ============================================================
+   やさしい版(幼児が覚える段階のことば)。
+   id ごとに、用語を一切使わず“まるごと吸収”する言い方に。
+   ============================================================ */
+const KID = {
+  "elem-vs-pos":"ことばには『なまえ』(りんご・いぬ)と、『おしごと』(だれがするの? なにをするの?)があるよ。おなじ『いぬ』でも、するがわのときと、されるがわのときがあるんだ。",
+  "subject":"『だれが?』『なにが?』のことだよ。おはなしの“しゅやく”。『いぬが はしる』の『いぬ』だね。",
+  "predicate-verb":"しゅやくが『どうする?』のことだよ。『いぬが はしる』の『はしる』。『〜だよ』っていうのもこれ。",
+  "object":"『なにを?』のことだよ。『りんごを たべる』の『りんご』。むけられるさき・あいてだね。",
+  "complement":"『=なに?』をおしえることば。『これは せんせい』の『せんせい』。しゅやくとイコールになるよ。",
+  "modifier":"『どんな?』『どうやって?』をくっつける“おまけ”のことば。『おおきい いぬ』の『おおきい』。とっても、おはなしはこわれないよ。",
+  "noun":"ものや ひとの『なまえ』だよ。いぬ・みず・にっぽん、ぜんぶ なまえ。",
+  "pronoun":"なまえのかわりに『かれ』『それ』っていうことば。トムのことを、つぎは『かれ』っていうでしょ。",
+  "verb-pos":"『はしる』『たべる』みたいに、うごきや ようすを いうことば。『〜だよ』の be もこれ。",
+  "adjective":"『おおきい』『うれしい』みたいに、ものが“どんな”かを いうことば。なまえに くっつくよ。",
+  "adverb":"『はやく』『とても』みたいに、うごきが“どんなふう”かを いうことば。",
+  "preposition":"『はこの なかに』『がっこうへ』みたいに、ばしょや むきを あらわす ちいさなことば。うしろに なまえが くるよ。",
+  "conjunction":"『そして』『でも』『だから』みたいに、ことばと ことばを つなぐ ことば。",
+  "article":"なまえの まえに つける ちいさな しるし。はじめてのは a、もう しってる“あの”は the。",
+  "phrase-clause":"ことばの かたまりだよ。なかに『だれが+どうする』が あるのが せつ、ないのが く。",
+  "trans-intrans":"『〜を』が いる うごきと、いらない うごきが あるよ。『いく』は いらない、『もつ』は『なにを』が いるね。",
+  "subjunctive-past":"ほんとは ちがうことを『もし〜だったらなあ』って おもうときの いいかた。『おかねが あったら かうのに(=いまは ない)』。",
+  "subjunctive-pastperfect":"むかしのことを『あのとき〜してたらなあ』って くやしく おもう いいかた。『べんきょうしてたら うかってたのに』。",
+  "rel-pron":"『その〜』で うしろから せつめいを くっつけることば。『となりに すんでる おじさん』の、すんでるを つなぐ who や which。",
+  "rel-nonrestrictive":"『ちなみにね』って、おまけの せつめいを つけくわえる いいかた。コンマの あとに つづくよ。",
+  "rel-adv":"ばしょ・とき・りゆうを うしろから せつめいするとき。where(ばしょ)・when(とき)・why(りゆう)。",
+  "participle-construction":"『〜しながら』『〜だから』を、みじかく -ing で いう いいかた。『あるいてて、あった』。",
+  "present-perfect":"むかしのことを“いまと つなげて”いう いいかた。『かぎを なくした(=いまも こまってる)』。",
+  "past-vs-perfect":"『きのう なくした(おわったはなし)』と『なくしちゃった(いまも ない)』の ちがい。",
+  "infinitive-uses":"to+うごき が、『〜すること』『〜するための』『〜するために』の どれに なるか、の はなし。",
+  "gerund-vs-inf":"うごきの うしろに -ing を つけるか to を つけるかは、ことばごとに きまってるよ。enjoy は -ing、want は to。",
+  "passive":"『〜される』がわを しゅやくに して いう いいかた。『この はしは つくられた』。",
+  "comparatives":"ふたつを くらべて『〜より』、たくさんで『いちばん』って いう いいかた。",
+  "causative":"『(だれかに)〜させる/〜してもらう』って いう いいかた。make・let・have・get。",
+  "perception-verbs":"『〜が …するのを みた/きいた』って いうとき。to は つけないよ。",
+  "cleft":"『〜こそが …なんだ』って つよく いう いいかた。『まどを わったのは ジョンだ』。",
+  "formal-subject":"ながい しゅやくを うしろに まわして、あたまに かりの it を おく いいかた。『〜するのは むずかしい』。"
+};
+
+/* クイズ:例文ベース。termId で弱点ノートに連携。 */
+const QUIZ = [
+  {termId:"subjunctive-past", prompt:"「お金があれば車を買うのに(今は無い)」", sentence:"If I ___ money, I ___ buy a car.",
+   choices:["have / will","had / would","have had / would have"], answer:1,
+   explain:"今の事実と違う想像 → 仮定法過去。If節は過去形 had、主節は would + 原形。"},
+  {termId:"subjunctive-pastperfect", prompt:"「勉強していたら受かっていたのに(実際はしなかった)」", sentence:"If I ___ studied, I would ___ passed.",
+   choices:["had / have","have / had","were / be"], answer:0,
+   explain:"終わった過去への「もし」→ 仮定法過去完了。If節 had + 過去分詞、主節 would have + 過去分詞。"},
+  {termId:"rel-pron", prompt:"空所に入る関係代名詞は?(物を説明)", sentence:"This is the book ___ I bought.",
+   choices:["who","which","where"], answer:1,
+   explain:"説明される名詞 book は“物”なので which(または that)。who は人、where は場所。"},
+  {termId:"rel-adv", prompt:"空所に入る関係詞は?(場所を説明)", sentence:"This is the house ___ I was born.",
+   choices:["which","that","where"], answer:2,
+   explain:"後ろの文に目的語の欠けが無く、house は“場所” → 関係副詞 where。"},
+  {termId:"present-perfect", prompt:"「鍵をなくした(今も困っている)」", sentence:"I ___ my key.",
+   choices:["lost","have lost","was losing"], answer:1,
+   explain:"今への影響(今も無い)を表す → 現在完了 have + 過去分詞(lost)。"},
+  {termId:"past-vs-perfect", prompt:"「昨日、鍵をなくした」", sentence:"I ___ my key yesterday.",
+   choices:["lost","have lost","have been losing"], answer:0,
+   explain:"yesterday(過去の一点)があるので過去形。現在完了は“いつ”を表す語と使えない。"},
+  {termId:"passive", prompt:"「この橋は1990年に建てられた」", sentence:"This bridge ___ in 1990.",
+   choices:["built","was built","has built"], answer:1,
+   explain:"「建てられた」= 受動態。be動詞(過去 was)+ 過去分詞 built。"},
+  {termId:"causative", prompt:"「彼女は私を待たせた」", sentence:"She made me ___.",
+   choices:["to wait","wait","waiting"], answer:1,
+   explain:"使役の make は後ろが“動詞の原形”。to は付けない。"},
+  {termId:"perception-verbs", prompt:"「彼が部屋に入るのを見た」", sentence:"I saw him ___ the room.",
+   choices:["to enter","enter","entered"], answer:1,
+   explain:"知覚動詞 see は to を付けず原形。動作全体を見たので enter(原形)。"},
+  {termId:"gerund-vs-inf", prompt:"enjoy の後ろの形は?", sentence:"I enjoy ___ books.",
+   choices:["to read","reading","read"], answer:1,
+   explain:"enjoy は目的語に -ing を取る動詞。to read は不可。"},
+  {termId:"comparatives", prompt:"「彼女はクラスでいちばん背が高い」", sentence:"She is ___ in the class.",
+   choices:["taller","the tallest","as tall"], answer:1,
+   explain:"3人以上で「いちばん」→ 最上級。the + -est(the tallest)。"},
+  {termId:"cleft", prompt:"「窓を割ったのはジョンだ」と犯人を強調", sentence:"It was John ___ broke the window.",
+   choices:["that","what","which"], answer:0,
+   explain:"強調構文 It is/was 〜 that …。人でも that が使える(who も可)。"}
+];
+
+/* ============================================================ */
+const $ = s => document.querySelector(s);
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem("gh_weak")||"{}"); }catch(e){ return {}; } },
+  set(o){ localStorage.setItem("gh_weak", JSON.stringify(o)); }
+};
+const INTERVALS = [0, 1, 3, 7, 14, 30]; // 日:レベルごとの次回までの日数
+const DAY = 86400000;
+const termById = id => TERMS.find(t => t.id === id);
+
+/* ---- タブ ---- */
+document.querySelectorAll("nav button").forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    $("#"+b.dataset.tab).classList.add("active");
+    if(b.dataset.tab==="quiz") startQuiz();
+    if(b.dataset.tab==="vocab"){ vReview=null; renderVocab(); }
+    if(b.dataset.tab==="weak") renderWeak();
+  };
+});
+
+/* ---- やさしい言葉モード ---- */
+let kidMode = localStorage.getItem("gh_kid") === "1";
+function applyKidUI(){
+  $("#kidBtn").classList.toggle("on", kidMode);
+  document.body.classList.toggle("kid-on", kidMode);
+}
+$("#kidBtn").onclick = ()=>{
+  kidMode = !kidMode;
+  localStorage.setItem("gh_kid", kidMode ? "1" : "0");
+  applyKidUI();
+  renderDict();
+};
+
+/* ---- テーマ ---- */
+$("#themeBtn").onclick = ()=>{
+  const b=document.body;
+  if(b.classList.contains("force-dark")){ b.classList.remove("force-dark"); b.classList.add("force-light"); }
+  else if(b.classList.contains("force-light")){ b.classList.remove("force-light"); }
+  else { b.classList.add("force-dark"); }
+};
+
+/* ---- 用語辞典 ---- */
+let activeTag = "all";
+function allTags(){
+  const s = new Set();
+  TERMS.forEach(t=>t.tags.forEach(x=>s.add(x)));
+  return ["all", ...s];
+}
+function renderTagbar(){
+  $("#tagbar").innerHTML = allTags().map(t=>
+    `<button data-tag="${t}" class="${t===activeTag?'active':''}">${t==="all"?"すべて":t}</button>`
+  ).join("");
+  $("#tagbar").querySelectorAll("button").forEach(b=>{
+    b.onclick=()=>{ activeTag=b.dataset.tag; renderTagbar(); renderDict(); };
+  });
+}
+function renderDict(){
+  const q = $("#dictSearch").value.trim().toLowerCase();
+  const weak = store.get();
+  const list = TERMS.filter(t=>{
+    const tagOk = activeTag==="all" || t.tags.includes(activeTag);
+    const text = (t.term+t.reading+t.plain+t.when+t.tags.join("")+t.examples.map(e=>e.en+e.jp).join("")).toLowerCase();
+    return tagOk && (q==="" || text.includes(q));
+  });
+  if(!list.length){ $("#dictList").innerHTML = `<div class="empty"><div class="big">🔍</div>該当する用語が見つかりません</div>`; return; }
+  $("#dictList").innerHTML = list.map(t=>{
+   const useKid = kidMode && KID[t.id];
+   return `
+    <div class="card">
+      <div class="term-head">
+        <span class="term-name">${t.term}</span>
+        <span class="term-reading">${t.reading}</span>
+        <span class="term-tags">${t.tags.map(x=>`<span class="chip">${x}</span>`).join("")}</span>
+      </div>
+      <div class="plain">${useKid ? KID[t.id] : t.plain}</div>
+      ${!useKid && t.when ? `<div class="row"><span class="lbl">いつ使う</span>${t.when}</div>` : ""}
+      ${!useKid && t.form ? `<div class="row"><span class="lbl">形</span><span class="form-code">${t.form}</span></div>` : ""}
+      ${!useKid && t.tip ? `<div class="row"><span class="lbl">見分け方</span>${t.tip}</div>` : ""}
+      <div class="row"><span class="lbl">${useKid ? "れい" : "例文"}</span></div>
+      ${t.examples.map(e=>`<div class="ex"><div class="en">${e.en}</div><div class="jp">${e.jp}</div></div>`).join("")}
+      ${!useKid && t.misc ? `<div class="misc">${t.misc}</div>` : ""}
+      <button class="add-weak ${weak[t.id]?'added':''}" data-id="${t.id}">
+        ${weak[t.id] ? "✓ 弱点ノートに登録済み" : "＋ 弱点ノートに追加"}
+      </button>
+    </div>
+  `; }).join("");
+  $("#dictList").querySelectorAll(".add-weak").forEach(b=>{
+    b.onclick=()=>{ addWeak(b.dataset.id); renderDict(); updateBadge(); };
+  });
+}
+$("#dictSearch").oninput = renderDict;
+
+/* ---- 弱点ノート(SRS) ---- */
+function addWeak(id){
+  const w = store.get();
+  if(!w[id]) w[id] = { level:0, next:Date.now(), added:Date.now() };
+  store.set(w);
+}
+function gradeWeak(id, ok){
+  const w = store.get();
+  if(!w[id]) return;
+  if(ok) w[id].level = Math.min(w[id].level+1, INTERVALS.length-1);
+  else   w[id].level = Math.max(w[id].level-1, 0);
+  w[id].next = Date.now() + INTERVALS[w[id].level]*DAY;
+  store.set(w); updateBadge();
+}
+function delWeak(id){ const w=store.get(); delete w[id]; store.set(w); updateBadge(); }
+function dueList(){
+  const w = store.get(), now = Date.now();
+  return Object.keys(w).filter(id=>w[id].next<=now && termById(id));
+}
+function updateBadge(){
+  const n = dueList().length;
+  const badge = $("#weakBadge");
+  if(n>0){ badge.style.display="inline-block"; badge.textContent=n; }
+  else badge.style.display="none";
+}
+let reviewing = null;
+function renderWeak(){
+  const w = store.get();
+  const ids = Object.keys(w).filter(id=>termById(id));
+  const area = $("#weakArea");
+  if(!ids.length){
+    area.innerHTML = `<div class="empty"><div class="big">⭐</div>まだ弱点が登録されていません。<br>
+      <small class="hint">用語辞典で「＋追加」するか、クイズで間違えると自動で貯まります。</small></div>`;
+    return;
+  }
+  const due = dueList();
+  if(reviewing){ renderReviewCard(); return; }
+  const banner = due.length
+    ? `<div class="due-banner"><b>📌 ${due.length}件</b>が復習どきです。<button class="btn" id="startReview">復習を始める</button></div>`
+    : `<div class="due-banner">👍 いま復習が必要な項目はありません。<small class="hint">登録 ${ids.length}件</small></div>`;
+  const now = Date.now();
+  const sorted = ids.slice().sort((a,b)=>w[a].next-w[b].next);
+  area.innerHTML = banner + `<div class="card">` + sorted.map(id=>{
+    const t = termById(id), it = w[id];
+    const remain = it.next - now;
+    const dueTxt = remain<=0 ? "今すぐ" : "あと"+Math.ceil(remain/DAY)+"日";
+    const dots = "●".repeat(it.level) + "○".repeat(INTERVALS.length-1-it.level);
+    return `<div class="note-item">
+      <span class="note-name">${t.term}</span>
+      <span class="note-level lvl-dots" title="習得レベル ${it.level}/${INTERVALS.length-1}">${dots}</span>
+      <span class="note-due ${remain<=0?'now':''}">${dueTxt}</span>
+      <button class="del" data-id="${id}" title="削除">🗑</button>
+    </div>`;
+  }).join("") + `</div>`;
+  if(due.length) $("#startReview").onclick = ()=>{ reviewing={ queue:due.slice(), revealed:false }; renderReviewCard(); };
+  area.querySelectorAll(".del").forEach(b=> b.onclick=()=>{ delWeak(b.dataset.id); renderWeak(); });
+}
+function renderReviewCard(){
+  const area = $("#weakArea");
+  if(!reviewing.queue.length){
+    reviewing=null;
+    area.innerHTML = `<div class="result"><div class="big" style="font-size:46px">🎉</div>
+      <p>復習おつかれさま!</p><button class="btn" id="backBtn">ノートに戻る</button></div>`;
+    $("#backBtn").onclick=renderWeak; updateBadge(); return;
+  }
+  const id = reviewing.queue[0], t = termById(id);
+  area.innerHTML = `<div class="card review-card">
+    <div class="quiz-meta"><span>復習中</span><span>残り ${reviewing.queue.length}件</span></div>
+    <div class="term-head"><span class="term-name">${t.term}</span><span class="term-reading">${t.reading}</span></div>
+    <p class="hint">この用語を“自分の言葉で”説明できますか?</p>
+    ${reviewing.revealed ? `
+      <div class="plain">${t.plain}</div>
+      <div class="row"><span class="lbl">形</span><span class="form-code">${t.form}</span></div>
+      ${t.examples.slice(0,1).map(e=>`<div class="ex"><div class="en">${e.en}</div><div class="jp">${e.jp}</div></div>`).join("")}
+      <div class="review-actions">
+        <button class="btn ghost" id="ngBtn">まだ自信ない</button>
+        <button class="btn" id="okBtn">覚えた!</button>
+      </div>` : `
+      <div class="reveal-area"><button class="btn" id="revealBtn">答えを見る</button></div>`}
+  </div>`;
+  if(!reviewing.revealed){
+    $("#revealBtn").onclick=()=>{ reviewing.revealed=true; renderReviewCard(); };
+  }else{
+    $("#okBtn").onclick=()=>{ gradeWeak(id,true); reviewing.queue.shift(); reviewing.revealed=false; renderReviewCard(); };
+    $("#ngBtn").onclick=()=>{ gradeWeak(id,false); reviewing.queue.shift(); reviewing.revealed=false; renderReviewCard(); };
+  }
+}
+
+/* ---- クイズ ---- */
+let quiz = null;
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function startQuiz(){
+  quiz = { items: shuffle(QUIZ).slice(0, Math.min(8, QUIZ.length)), idx:0, score:0, answered:false };
+  renderQuiz();
+}
+function renderQuiz(){
+  const area = $("#quizArea");
+  if(quiz.idx >= quiz.items.length){
+    const pct = Math.round(quiz.score/quiz.items.length*100);
+    area.innerHTML = `<div class="result">
+      <div class="score">${quiz.score} / ${quiz.items.length}</div>
+      <p>正答率 ${pct}%</p>
+      <p class="hint">${pct>=80?"すばらしい!":pct>=50?"あと少し。間違えた項目は弱点ノートに入っています。":"弱点ノートで復習しましょう。"}</p>
+      <button class="btn" id="againBtn">もう一度</button>
+    </div>`;
+    $("#againBtn").onclick = startQuiz;
+    updateBadge();
+    return;
+  }
+  const q = quiz.items[quiz.idx];
+  const prog = Math.round(quiz.idx/quiz.items.length*100);
+  area.innerHTML = `
+    <div class="quiz-meta"><span>第 ${quiz.idx+1} 問 / ${quiz.items.length}</span><span>正解 ${quiz.score}</span></div>
+    <div class="progress"><div style="width:${prog}%"></div></div>
+    <div class="q-prompt">${q.prompt}</div>
+    <div class="q-sentence">${q.sentence}</div>
+    <div id="choices">${q.choices.map((c,i)=>`<button class="choice" data-i="${i}">${c}</button>`).join("")}</div>
+    <div class="feedback" id="fb"></div>
+    <div id="nextWrap"></div>`;
+  quiz.answered = false;
+  area.querySelectorAll(".choice").forEach(b=>{
+    b.onclick = ()=> answerQuiz(parseInt(b.dataset.i));
+  });
+}
+function answerQuiz(i){
+  if(quiz.answered) return;
+  quiz.answered = true;
+  const q = quiz.items[quiz.idx];
+  const ok = i === q.answer;
+  const btns = document.querySelectorAll(".choice");
+  btns.forEach((b,bi)=>{
+    b.disabled = true;
+    if(bi===q.answer) b.classList.add("correct");
+    else if(bi===i) b.classList.add("wrong");
+  });
+  const t = termById(q.termId);
+  const fb = $("#fb");
+  fb.className = "feedback show " + (ok?"ok":"ng");
+  fb.innerHTML = `<div class="head">${ok?"⭕ 正解!":"❌ 不正解"}</div>${q.explain}
+    ${ok?"":`<div style="margin-top:6px"><small class="hint">→「${t?t.term:''}」を弱点ノートに追加しました。</small></div>`}`;
+  if(ok){ quiz.score++; } else if(t){ addWeak(q.termId); updateBadge(); }
+  $("#nextWrap").innerHTML = `<button class="btn" id="nextBtn">${quiz.idx+1<quiz.items.length?"次の問題 →":"結果を見る"}</button>`;
+  $("#nextBtn").onclick = ()=>{ quiz.idx++; renderQuiz(); };
+}
+
+/* ============================================================
+   単語(頻出語)暗記。具体名詞より「縁の下の頻出語」を中心に。
+   各語: en / pos(品詞) / jp(意味) / ex(例文 en+jp)
+   ============================================================ */
+const WORDS = [
+  // 動詞
+  {en:"be", pos:"動詞", jp:"〜である・ある/いる", ex:{en:"I am happy.", jp:"私は幸せだ。"}},
+  {en:"have", pos:"動詞", jp:"持っている・〜がある", ex:{en:"I have a pen.", jp:"ペンを持っている。"}},
+  {en:"do", pos:"動詞", jp:"する・行う", ex:{en:"I do my best.", jp:"全力を尽くす。"}},
+  {en:"say", pos:"動詞", jp:"言う", ex:{en:"She said yes.", jp:"彼女はイエスと言った。"}},
+  {en:"get", pos:"動詞", jp:"得る・〜になる", ex:{en:"I got a letter.", jp:"手紙を受け取った。"}},
+  {en:"make", pos:"動詞", jp:"作る・〜させる", ex:{en:"He made dinner.", jp:"彼は夕食を作った。"}},
+  {en:"go", pos:"動詞", jp:"行く", ex:{en:"Let's go home.", jp:"家に帰ろう。"}},
+  {en:"know", pos:"動詞", jp:"知っている", ex:{en:"I know him.", jp:"彼を知っている。"}},
+  {en:"take", pos:"動詞", jp:"取る・連れて行く・(時間が)かかる", ex:{en:"It takes time.", jp:"時間がかかる。"}},
+  {en:"see", pos:"動詞", jp:"見える・分かる・会う", ex:{en:"I see.", jp:"なるほど(分かった)。"}},
+  {en:"come", pos:"動詞", jp:"来る", ex:{en:"Come here.", jp:"ここに来て。"}},
+  {en:"think", pos:"動詞", jp:"考える・思う", ex:{en:"I think so.", jp:"そう思う。"}},
+  {en:"look", pos:"動詞", jp:"(意識して)見る・〜に見える", ex:{en:"You look tired.", jp:"疲れて見えるよ。"}},
+  {en:"want", pos:"動詞", jp:"ほしい・〜したい", ex:{en:"I want to rest.", jp:"休みたい。"}},
+  {en:"give", pos:"動詞", jp:"与える", ex:{en:"Give me a hand.", jp:"手を貸して。"}},
+  {en:"use", pos:"動詞", jp:"使う", ex:{en:"Use this pen.", jp:"このペンを使って。"}},
+  {en:"find", pos:"動詞", jp:"見つける・分かる", ex:{en:"I found it.", jp:"見つけた。"}},
+  {en:"tell", pos:"動詞", jp:"伝える・教える", ex:{en:"Tell me why.", jp:"理由を教えて。"}},
+  {en:"ask", pos:"動詞", jp:"尋ねる・頼む", ex:{en:"Ask her.", jp:"彼女に聞いて。"}},
+  {en:"work", pos:"動詞", jp:"働く・機能する", ex:{en:"It works.", jp:"うまくいく(動く)。"}},
+  {en:"seem", pos:"動詞", jp:"〜のように見える", ex:{en:"It seems true.", jp:"本当のようだ。"}},
+  {en:"feel", pos:"動詞", jp:"感じる", ex:{en:"I feel fine.", jp:"気分はいい。"}},
+  {en:"try", pos:"動詞", jp:"試す・やってみる", ex:{en:"Try again.", jp:"もう一度やってみて。"}},
+  {en:"leave", pos:"動詞", jp:"去る・残す・置いていく", ex:{en:"I left early.", jp:"早く出た。"}},
+  {en:"call", pos:"動詞", jp:"呼ぶ・電話する", ex:{en:"Call me later.", jp:"あとで電話して。"}},
+  {en:"need", pos:"動詞", jp:"必要とする", ex:{en:"I need help.", jp:"助けが必要だ。"}},
+  {en:"become", pos:"動詞", jp:"〜になる", ex:{en:"He became famous.", jp:"彼は有名になった。"}},
+  {en:"mean", pos:"動詞", jp:"意味する", ex:{en:"What do you mean?", jp:"どういう意味?"}},
+  {en:"keep", pos:"動詞", jp:"保つ・〜し続ける", ex:{en:"Keep going.", jp:"続けて。"}},
+  {en:"let", pos:"動詞", jp:"〜させる(許す)", ex:{en:"Let me see.", jp:"ちょっと見せて/えーと。"}},
+  {en:"begin", pos:"動詞", jp:"始める・始まる", ex:{en:"It begins now.", jp:"今始まる。"}},
+  {en:"show", pos:"動詞", jp:"見せる・示す", ex:{en:"Show me.", jp:"見せて。"}},
+  {en:"hear", pos:"動詞", jp:"聞こえる", ex:{en:"I heard a noise.", jp:"物音が聞こえた。"}},
+  {en:"move", pos:"動詞", jp:"動く・引っ越す", ex:{en:"Don't move.", jp:"動かないで。"}},
+  {en:"live", pos:"動詞", jp:"住む・生きる", ex:{en:"I live here.", jp:"ここに住んでいる。"}},
+  {en:"believe", pos:"動詞", jp:"信じる", ex:{en:"I believe you.", jp:"あなたを信じる。"}},
+  {en:"bring", pos:"動詞", jp:"持ってくる・連れてくる", ex:{en:"Bring it here.", jp:"それをここに持ってきて。"}},
+  {en:"happen", pos:"動詞", jp:"起こる", ex:{en:"What happened?", jp:"何が起きたの?"}},
+  {en:"change", pos:"動詞", jp:"変える・変わる", ex:{en:"Things change.", jp:"物事は変わる。"}},
+  // 形容詞
+  {en:"good", pos:"形容詞", jp:"良い", ex:{en:"a good idea", jp:"良い考え"}},
+  {en:"new", pos:"形容詞", jp:"新しい", ex:{en:"a new car", jp:"新しい車"}},
+  {en:"first", pos:"形容詞", jp:"最初の", ex:{en:"the first time", jp:"初めて"}},
+  {en:"last", pos:"形容詞", jp:"最後の・この前の", ex:{en:"last night", jp:"昨夜"}},
+  {en:"long", pos:"形容詞", jp:"長い", ex:{en:"a long day", jp:"長い一日"}},
+  {en:"great", pos:"形容詞", jp:"素晴らしい・大きな", ex:{en:"a great job", jp:"素晴らしい仕事"}},
+  {en:"little", pos:"形容詞", jp:"小さい・少しの", ex:{en:"a little water", jp:"少しの水"}},
+  {en:"own", pos:"形容詞", jp:"自分自身の", ex:{en:"my own room", jp:"自分の部屋"}},
+  {en:"other", pos:"形容詞", jp:"他の", ex:{en:"the other side", jp:"反対側"}},
+  {en:"old", pos:"形容詞", jp:"古い・年老いた", ex:{en:"an old book", jp:"古い本"}},
+  {en:"right", pos:"形容詞", jp:"正しい・右の", ex:{en:"the right answer", jp:"正しい答え"}},
+  {en:"different", pos:"形容詞", jp:"違う・異なる", ex:{en:"a different way", jp:"別の方法"}},
+  {en:"next", pos:"形容詞", jp:"次の", ex:{en:"next week", jp:"来週"}},
+  {en:"early", pos:"形容詞", jp:"早い(時期が)", ex:{en:"an early start", jp:"早い出発"}},
+  {en:"important", pos:"形容詞", jp:"重要な", ex:{en:"an important point", jp:"重要な点"}},
+  {en:"few", pos:"形容詞", jp:"ほとんどない(少数の)", ex:{en:"a few people", jp:"少数の人"}},
+  {en:"same", pos:"形容詞", jp:"同じ", ex:{en:"the same thing", jp:"同じこと"}},
+  {en:"able", pos:"形容詞", jp:"〜できる", ex:{en:"be able to swim", jp:"泳ぐことができる"}},
+  {en:"sure", pos:"形容詞", jp:"確信して", ex:{en:"Are you sure?", jp:"本当に?"}},
+  {en:"ready", pos:"形容詞", jp:"準備ができて", ex:{en:"I'm ready.", jp:"準備できた。"}},
+  {en:"hard", pos:"形容詞", jp:"難しい・固い", ex:{en:"a hard question", jp:"難しい質問"}},
+  {en:"easy", pos:"形容詞", jp:"簡単な", ex:{en:"an easy test", jp:"簡単なテスト"}},
+  {en:"free", pos:"形容詞", jp:"自由な・無料の", ex:{en:"It's free.", jp:"無料だ。"}},
+  {en:"true", pos:"形容詞", jp:"本当の", ex:{en:"a true story", jp:"実話"}},
+  {en:"enough", pos:"形容詞", jp:"十分な", ex:{en:"enough time", jp:"十分な時間"}},
+  // 副詞
+  {en:"just", pos:"副詞", jp:"ちょうど・ただ〜だけ", ex:{en:"I just arrived.", jp:"今ちょうど着いた。"}},
+  {en:"now", pos:"副詞", jp:"今", ex:{en:"Do it now.", jp:"今やって。"}},
+  {en:"then", pos:"副詞", jp:"それから・その時", ex:{en:"See you then.", jp:"そのとき会おう。"}},
+  {en:"also", pos:"副詞", jp:"〜もまた", ex:{en:"I also went.", jp:"私も行った。"}},
+  {en:"here", pos:"副詞", jp:"ここに", ex:{en:"Come here.", jp:"ここに来て。"}},
+  {en:"well", pos:"副詞", jp:"うまく・よく", ex:{en:"He sings well.", jp:"彼は歌が上手い。"}},
+  {en:"only", pos:"副詞", jp:"〜だけ", ex:{en:"only one", jp:"たった一つ"}},
+  {en:"very", pos:"副詞", jp:"とても", ex:{en:"very good", jp:"とても良い"}},
+  {en:"even", pos:"副詞", jp:"〜さえ", ex:{en:"even now", jp:"今でさえ"}},
+  {en:"still", pos:"副詞", jp:"まだ・それでも", ex:{en:"still here", jp:"まだここにいる"}},
+  {en:"too", pos:"副詞", jp:"〜もまた・〜すぎる", ex:{en:"too hot", jp:"暑すぎる"}},
+  {en:"already", pos:"副詞", jp:"すでに", ex:{en:"already done", jp:"もう終わった"}},
+  {en:"always", pos:"副詞", jp:"いつも", ex:{en:"always late", jp:"いつも遅刻"}},
+  {en:"never", pos:"副詞", jp:"決して〜ない", ex:{en:"never give up", jp:"決して諦めない"}},
+  {en:"often", pos:"副詞", jp:"しばしば", ex:{en:"often rains", jp:"よく雨が降る"}},
+  {en:"sometimes", pos:"副詞", jp:"時々", ex:{en:"sometimes cold", jp:"時々寒い"}},
+  {en:"soon", pos:"副詞", jp:"まもなく", ex:{en:"See you soon.", jp:"またすぐ。"}},
+  {en:"almost", pos:"副詞", jp:"ほとんど", ex:{en:"almost done", jp:"ほぼ終わり"}},
+  {en:"maybe", pos:"副詞", jp:"たぶん", ex:{en:"Maybe later.", jp:"たぶん後で。"}},
+  {en:"really", pos:"副詞", jp:"本当に", ex:{en:"really good", jp:"本当に良い"}},
+  {en:"together", pos:"副詞", jp:"一緒に", ex:{en:"work together", jp:"一緒に働く"}},
+  {en:"away", pos:"副詞", jp:"離れて", ex:{en:"go away", jp:"あっちへ行く"}},
+  // つなぎ(前置詞・接続詞)
+  {en:"because", pos:"つなぎ", jp:"なぜなら(〜だから)", ex:{en:"I'm tired because I worked.", jp:"働いたので疲れた。"}},
+  {en:"but", pos:"つなぎ", jp:"しかし", ex:{en:"small but strong", jp:"小さいが強い"}},
+  {en:"so", pos:"つなぎ", jp:"だから", ex:{en:"It rained, so I stayed.", jp:"雨だったので居た。"}},
+  {en:"if", pos:"つなぎ", jp:"もし〜なら", ex:{en:"if you like", jp:"もしよければ"}},
+  {en:"when", pos:"つなぎ", jp:"〜のとき", ex:{en:"when I was young", jp:"若い頃"}},
+  {en:"while", pos:"つなぎ", jp:"〜している間", ex:{en:"while you wait", jp:"待っている間"}},
+  {en:"though", pos:"つなぎ", jp:"〜だけれども", ex:{en:"though it's hard", jp:"難しいけれど"}},
+  {en:"before", pos:"つなぎ", jp:"〜の前に", ex:{en:"before lunch", jp:"昼食前に"}},
+  {en:"after", pos:"つなぎ", jp:"〜の後に", ex:{en:"after work", jp:"仕事の後"}},
+  {en:"until", pos:"つなぎ", jp:"〜まで(ずっと)", ex:{en:"until tonight", jp:"今夜まで"}},
+  {en:"between", pos:"つなぎ", jp:"〜の間に(2つ)", ex:{en:"between us", jp:"私たちの間で"}},
+  {en:"during", pos:"つなぎ", jp:"〜の間(ずっと)", ex:{en:"during the trip", jp:"旅行中"}},
+  {en:"without", pos:"つなぎ", jp:"〜なしで", ex:{en:"without you", jp:"あなたなしで"}},
+  {en:"through", pos:"つなぎ", jp:"〜を通って", ex:{en:"through the door", jp:"ドアを通って"}},
+  {en:"about", pos:"つなぎ", jp:"〜について・約", ex:{en:"talk about it", jp:"それについて話す"}},
+  {en:"against", pos:"つなぎ", jp:"〜に反対して・〜に対して", ex:{en:"against the rule", jp:"規則に反して"}},
+  // 名詞(抽象・日常)
+  {en:"thing", pos:"名詞", jp:"物・こと", ex:{en:"one thing", jp:"一つのこと"}},
+  {en:"way", pos:"名詞", jp:"方法・道", ex:{en:"this way", jp:"こちらへ/このやり方"}},
+  {en:"time", pos:"名詞", jp:"時間・時", ex:{en:"no time", jp:"時間がない"}},
+  {en:"people", pos:"名詞", jp:"人々", ex:{en:"many people", jp:"多くの人"}},
+  {en:"life", pos:"名詞", jp:"人生・生活", ex:{en:"daily life", jp:"日常生活"}},
+  {en:"world", pos:"名詞", jp:"世界", ex:{en:"the whole world", jp:"世界中"}},
+  {en:"hand", pos:"名詞", jp:"手", ex:{en:"my left hand", jp:"私の左手"}},
+  {en:"part", pos:"名詞", jp:"部分", ex:{en:"a part of it", jp:"その一部"}},
+  {en:"place", pos:"名詞", jp:"場所", ex:{en:"a nice place", jp:"良い場所"}},
+  {en:"case", pos:"名詞", jp:"場合・事例", ex:{en:"in that case", jp:"その場合"}},
+  {en:"problem", pos:"名詞", jp:"問題", ex:{en:"a big problem", jp:"大きな問題"}},
+  {en:"fact", pos:"名詞", jp:"事実", ex:{en:"in fact", jp:"実際は"}},
+  {en:"point", pos:"名詞", jp:"点・要点", ex:{en:"good point", jp:"良い指摘"}},
+  {en:"reason", pos:"名詞", jp:"理由", ex:{en:"the reason why", jp:"その理由"}},
+  {en:"idea", pos:"名詞", jp:"考え・アイデア", ex:{en:"a great idea", jp:"素晴らしい考え"}},
+  {en:"example", pos:"名詞", jp:"例", ex:{en:"for example", jp:"例えば"}},
+  {en:"result", pos:"名詞", jp:"結果", ex:{en:"as a result", jp:"結果として"}},
+  {en:"kind", pos:"名詞", jp:"種類", ex:{en:"this kind of", jp:"この種の"}},
+  {en:"mind", pos:"名詞", jp:"心・考え", ex:{en:"in my mind", jp:"私の心の中で"}},
+  {en:"word", pos:"名詞", jp:"言葉・単語", ex:{en:"in other words", jp:"言い換えれば"}},
+  // 熟語(句動詞・決まり文句)
+  {en:"take care", pos:"熟語", jp:"気をつけて・お大事に・世話をする", ex:{en:"Take care!", jp:"またね/お大事に!"}},
+  {en:"look for", pos:"熟語", jp:"〜を探す", ex:{en:"I'm looking for my keys.", jp:"鍵を探している。"}},
+  {en:"look forward to", pos:"熟語", jp:"〜を楽しみに待つ", ex:{en:"I look forward to it.", jp:"楽しみにしている。"}},
+  {en:"give up", pos:"熟語", jp:"あきらめる", ex:{en:"Don't give up.", jp:"あきらめないで。"}},
+  {en:"find out", pos:"熟語", jp:"(調べて)分かる・知る", ex:{en:"I found out the truth.", jp:"真実を知った。"}},
+  {en:"come up with", pos:"熟語", jp:"(考えを)思いつく", ex:{en:"She came up with a plan.", jp:"彼女は案を思いついた。"}},
+  {en:"get up", pos:"熟語", jp:"起きる・立ち上がる", ex:{en:"I get up at six.", jp:"6時に起きる。"}},
+  {en:"pick up", pos:"熟語", jp:"拾う・車で迎えに行く", ex:{en:"I'll pick you up.", jp:"迎えに行くよ。"}},
+  {en:"put on", pos:"熟語", jp:"身につける・着る", ex:{en:"Put on your coat.", jp:"コートを着て。"}},
+  {en:"take off", pos:"熟語", jp:"脱ぐ・離陸する", ex:{en:"The plane took off.", jp:"飛行機が離陸した。"}},
+  {en:"turn on", pos:"熟語", jp:"(電気などを)つける", ex:{en:"Turn on the light.", jp:"電気をつけて。"}},
+  {en:"turn off", pos:"熟語", jp:"(電気などを)消す", ex:{en:"Turn off the TV.", jp:"テレビを消して。"}},
+  {en:"look after", pos:"熟語", jp:"〜の世話をする", ex:{en:"Look after the baby.", jp:"赤ちゃんの世話をして。"}},
+  {en:"look up", pos:"熟語", jp:"(辞書などで)調べる", ex:{en:"Look it up.", jp:"それを調べて。"}},
+  {en:"run out of", pos:"熟語", jp:"〜を切らす・使い果たす", ex:{en:"We ran out of milk.", jp:"牛乳を切らした。"}},
+  {en:"get along with", pos:"熟語", jp:"〜と仲良くやる", ex:{en:"I get along with her.", jp:"彼女と仲が良い。"}},
+  {en:"put off", pos:"熟語", jp:"延期する", ex:{en:"Don't put it off.", jp:"先延ばしにしないで。"}},
+  {en:"show up", pos:"熟語", jp:"現れる・来る", ex:{en:"He didn't show up.", jp:"彼は来なかった。"}},
+  {en:"work out", pos:"熟語", jp:"うまくいく・運動する", ex:{en:"It worked out.", jp:"うまくいった。"}},
+  {en:"figure out", pos:"熟語", jp:"理解する・解決する", ex:{en:"I can't figure it out.", jp:"どうしても分からない。"}},
+  {en:"deal with", pos:"熟語", jp:"〜に対処する", ex:{en:"deal with the problem", jp:"問題に対処する"}},
+  {en:"depend on", pos:"熟語", jp:"〜次第である・〜に頼る", ex:{en:"It depends on you.", jp:"あなた次第だ。"}},
+  {en:"be interested in", pos:"熟語", jp:"〜に興味がある", ex:{en:"I'm interested in art.", jp:"芸術に興味がある。"}},
+  {en:"be good at", pos:"熟語", jp:"〜が得意だ", ex:{en:"She's good at math.", jp:"彼女は数学が得意。"}},
+  {en:"be afraid of", pos:"熟語", jp:"〜を怖がる", ex:{en:"I'm afraid of dogs.", jp:"犬が怖い。"}},
+  {en:"by the way", pos:"熟語", jp:"ところで", ex:{en:"By the way, where's Tom?", jp:"ところでトムは?"}},
+  {en:"of course", pos:"熟語", jp:"もちろん", ex:{en:"Of course!", jp:"もちろん!"}},
+  {en:"in front of", pos:"熟語", jp:"〜の前に", ex:{en:"in front of the door", jp:"ドアの前に"}},
+  {en:"a lot of", pos:"熟語", jp:"たくさんの", ex:{en:"a lot of people", jp:"たくさんの人"}},
+  {en:"such as", pos:"熟語", jp:"〜のような・例えば", ex:{en:"fruits such as apples", jp:"りんごのような果物"}},
+  {en:"according to", pos:"熟語", jp:"〜によると", ex:{en:"according to the news", jp:"ニュースによると"}},
+  {en:"instead of", pos:"熟語", jp:"〜の代わりに", ex:{en:"tea instead of coffee", jp:"コーヒーの代わりに紅茶"}},
+  {en:"thanks to", pos:"熟語", jp:"〜のおかげで", ex:{en:"thanks to you", jp:"あなたのおかげで"}},
+  {en:"make sure", pos:"熟語", jp:"確かめる・必ず〜する", ex:{en:"Make sure to lock it.", jp:"必ず鍵をかけて。"}},
+  {en:"get rid of", pos:"熟語", jp:"〜を取り除く・処分する", ex:{en:"get rid of old clothes", jp:"古着を処分する"}},
+  {en:"take part in", pos:"熟語", jp:"〜に参加する", ex:{en:"take part in the event", jp:"イベントに参加する"}},
+  {en:"come true", pos:"熟語", jp:"実現する", ex:{en:"My dream came true.", jp:"夢が叶った。"}},
+  {en:"pay attention to", pos:"熟語", jp:"〜に注意を払う", ex:{en:"Pay attention to the road.", jp:"道に注意して。"}}
+];
+
+const vstore = {
+  get(){ try{ return JSON.parse(localStorage.getItem("gh_vocab")||"{}"); }catch(e){ return {}; } },
+  set(o){ localStorage.setItem("gh_vocab", JSON.stringify(o)); }
+};
+function vDue(){ const v=vstore.get(), now=Date.now(); return WORDS.filter(w=>{ const s=v[w.en]; return !s || s.next<=now; }); }
+function vGrade(en, ok){
+  const v=vstore.get(); const s=v[en]||{level:0};
+  if(ok) s.level=Math.min((s.level||0)+1, INTERVALS.length-1);
+  else   s.level=Math.max((s.level||0)-1, 0);
+  s.next=Date.now()+INTERVALS[s.level]*DAY;
+  v[en]=s; vstore.set(v); updateVocabBadge();
+}
+function updateVocabBadge(){
+  const n=vDue().length, b=$("#vocabBadge");
+  if(n>0){ b.style.display="inline-block"; b.textContent=n; } else b.style.display="none";
+}
+let vReview=null, vCat="all", vSearch="";
+function vCats(){ const s=new Set(); WORDS.forEach(w=>s.add(w.pos)); return ["all", ...s]; }
+function renderVocab(){
+  const area=$("#vocabArea");
+  if(vReview){ renderFlash(); return; }
+  const v=vstore.get();
+  const due=vDue();
+  const learned=Object.values(v).filter(s=>s.level>=3).length;
+  const banner = due.length
+    ? `<div class="due-banner"><b>📚 ${due.length}語</b>が「新規・復習どき」です。<button class="btn" id="startVocab">暗記を始める</button></div>`
+    : `<div class="due-banner">👍 いま覚える単語はありません。また時間をおいてどうぞ。</div>`;
+  const stats = `<div style="display:flex; gap:18px; margin:4px 2px 14px; color:var(--sub); font-size:13px; flex-wrap:wrap">
+      <span>全 ${WORDS.length}語</span><span>習得 ${learned}語</span><span>復習どき ${due.length}語</span></div>`;
+  area.innerHTML = banner + stats
+    + `<input type="text" class="search" id="vSearch" placeholder="🔍 単語・意味で検索">`
+    + `<div class="tagbar" id="vTagbar"></div>`
+    + `<div class="card" id="vList"></div>`;
+  if(due.length) $("#startVocab").onclick=()=>{ vReview={ queue:shuffle(due).slice(0, Math.min(15, due.length)), revealed:false }; renderFlash(); };
+  const vs=$("#vSearch"); vs.value=vSearch;
+  vs.oninput=()=>{ vSearch=vs.value; updateVList(); };
+  updateVTagbar(); updateVList();
+}
+function updateVTagbar(){
+  $("#vTagbar").innerHTML = vCats().map(c=>`<button data-cat="${c}" class="${c===vCat?'active':''}">${c==="all"?"すべて":c}</button>`).join("");
+  $("#vTagbar").querySelectorAll("button").forEach(b=> b.onclick=()=>{ vCat=b.dataset.cat; updateVTagbar(); updateVList(); });
+}
+function updateVList(){
+  const v=vstore.get();
+  const q=vSearch.trim().toLowerCase();
+  const list=WORDS.filter(w=> (vCat==="all"||w.pos===vCat) && (q===""||(w.en+w.jp+w.ex.en+w.ex.jp).toLowerCase().includes(q)));
+  if(!list.length){ $("#vList").innerHTML=`<div class="empty">該当する単語がありません</div>`; return; }
+  $("#vList").innerHTML = list.map(w=>{
+    const s=v[w.en], lvl=s?s.level:0;
+    const dots="●".repeat(lvl)+"○".repeat(INTERVALS.length-1-lvl);
+    return `<div class="word">
+      <div><span class="en">${w.en}</span><span class="pos">${w.pos}</span><span class="jp">${w.jp}</span>
+        <span class="note-level lvl-dots" style="float:right" title="習得 ${lvl}/${INTERVALS.length-1}">${dots}</span></div>
+      <div class="wex">${w.ex.en} — ${w.ex.jp}</div>
+    </div>`;
+  }).join("");
+}
+function renderFlash(){
+  const area=$("#vocabArea");
+  if(!vReview.queue.length){
+    vReview=null; updateVocabBadge();
+    area.innerHTML=`<div class="result"><div class="big" style="font-size:46px">🎉</div>
+      <p>このセット、おつかれさま!</p><button class="btn" id="vBack">単語トップに戻る</button></div>`;
+    $("#vBack").onclick=renderVocab; return;
+  }
+  const w=vReview.queue[0];
+  area.innerHTML=`<div class="card flash">
+    <div class="quiz-meta" style="justify-content:flex-end"><span>残り ${vReview.queue.length}語</span></div>
+    <div class="word-big">${w.en}</div>
+    <div class="pos-big">${w.pos}</div>
+    ${vReview.revealed ? `
+      <div class="ans">${w.jp}</div>
+      <div class="ex" style="display:inline-block; text-align:left; margin-top:10px"><div class="en">${w.ex.en}</div><div class="jp">${w.ex.jp}</div></div>
+      <div class="review-actions"><button class="btn ghost" id="vNg">まだ</button><button class="btn" id="vOk">覚えた!</button></div>`
+      : `<div class="reveal-area"><button class="btn" id="vReveal">意味を見る</button></div>`}
+  </div>`;
+  if(!vReview.revealed){ $("#vReveal").onclick=()=>{ vReview.revealed=true; renderFlash(); }; }
+  else{
+    $("#vOk").onclick=()=>{ vGrade(w.en,true);  vReview.queue.shift(); vReview.revealed=false; renderFlash(); };
+    $("#vNg").onclick=()=>{ vGrade(w.en,false); vReview.queue.shift(); vReview.revealed=false; renderFlash(); };
+  }
+}
+
+/* ---- 初期化 ---- */
+applyKidUI();
+renderTagbar();
+renderDict();
+updateBadge();
+updateVocabBadge();
+
+/* ---- PWA: Service Worker 登録(オフライン対応。HTTPS配信時のみ有効) ---- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
